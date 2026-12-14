@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+.next/
+node_modules/
+out/
+.DS_Store
+db.sqlite3
+backend/private_media/

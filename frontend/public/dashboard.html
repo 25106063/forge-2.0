@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard | Forge</title>
+  <link rel="icon" href="assets/logo.svg">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Source+Sans+3:wght@400;600&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="dashboard">
+  <header>
+    <a class="brand" href="index.html"><img src="assets/logo.svg" alt="">Forge</a>
+    <nav id="nav"></nav>
+  </header>
+  <main>
+    <h1 id="greeting">Loading your profile</h1>
+    <p id="details"></p>
+    <form id="profile-form">
+      <label>About you<textarea name="bio" maxlength="200" rows="4"></textarea></label>
+      <p class="message" role="status"></p>
+      <button type="submit" disabled>Save profile</button>
+    </form>
+  </main>
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
