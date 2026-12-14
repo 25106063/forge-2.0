@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { apiRequest } from "../lib/api-client";
 
 export default function LoginForm() {
@@ -9,10 +9,21 @@ export default function LoginForm() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    const token =
+      window.localStorage.getItem("access_token") || window.localStorage.getItem("token");
+    if (token) {
+      window.location.replace("/workspace");
+    }
+  }, []);
 
   async function handleLogin(e) {
     e.preventDefault();
-    setMessage("Logging in...");
+    if (submitting) return;
+    setSubmitting(true);
+    setMessage("");
 
     try {
       const data = await apiRequest("/api/auth/token/", {
@@ -21,59 +32,71 @@ export default function LoginForm() {
         onWakingUp: () => setMessage("Server is waking up, retrying..."),
       });
 
-      if (data?.access) {
-        window.localStorage.setItem("access_token", data.access);
-        window.location.href = "/dashboard";
-        return;
+      if (!data?.access || !data?.refresh) {
+        throw new Error(
+          "The server returned an invalid sign-in response. Contact your administrator."
+        );
       }
 
-      localStorage.setItem("access", data.access);
-      localStorage.setItem("refresh", data.refresh);
-
-      setMessage("Login successful!");
+      window.localStorage.setItem("access_token", data.access);
+      window.localStorage.setItem("refresh_token", data.refresh);
+      window.location.href = "/workspace";
     } catch (error) {
-      setMessage("Unable to connect to server.");
+      setMessage(error instanceof Error ? error.message : "Unable to sign in. Please try again.");
+      setSubmitting(false);
     }
   }
 
   return (
-    <div className="login-container">
-      <form onSubmit={handleLogin} className="login-box">
-        <h1>FORGE</h1>
-        <p>Welcome back. Sign in to continue.</p>
+    <main className="login-shell">
+      <form onSubmit={handleLogin} className="login-panel">
+        <div className="login-brand"><span>F</span> FORGE</div>
+        <p className="login-eyebrow">PROCUREMENT WORKSPACE</p>
+        <h1>Welcome back</h1>
+        <p className="login-description">Sign in with your username and password to continue.</p>
 
-        <label>Username</label>
+        <label htmlFor="login-username">Username</label>
         <input
+          id="login-username"
           type="text"
-          placeholder="Enter username"
+          autoComplete="username"
+          placeholder="Enter your username"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           required
         />
 
-        <label>Password</label>
-        <div className="password-field">
+        <label htmlFor="login-password">Password</label>
+        <div className="login-password-field">
           <input
+            id="login-password"
             type={showPassword ? "text" : "password"}
-            placeholder="Enter password"
+            autoComplete="current-password"
+            placeholder="Enter your password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
           />
           <button
             type="button"
+            aria-label={showPassword ? "Hide password" : "Show password"}
             onClick={() => setShowPassword(!showPassword)}
           >
             {showPassword ? "Hide" : "Show"}
           </button>
         </div>
 
-        <button type="submit" className="login-button">
-          Login
+        <button type="submit" className="login-submit" disabled={submitting}>
+          {submitting ? "Signing in..." : "Sign in"}
         </button>
 
-        <p>{message}</p>
+        {message && (
+          <p className="login-message" role="alert">
+            {message}
+          </p>
+        )}
+        <p className="login-help">Need an account? Contact your administrator.</p>
       </form>
-    </div>
+    </main>
   );
 }

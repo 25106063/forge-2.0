@@ -387,7 +387,7 @@ export default function ProcurementWorkspace() {
   return (
     <main className="pd-shell">
       <aside className="pd-sidebar">
-        <a className="pd-brand" href="/" aria-label="Purchase Desk home">
+        <a className="pd-brand" href="/workspace" aria-label="Purchase Desk home">
           <span className="pd-brand-mark">P</span>
           <span>Purchase<span>Desk</span></span>
         </a>
@@ -414,7 +414,7 @@ export default function ProcurementWorkspace() {
         </nav>
         <div className="pd-sidebar-bottom">
           <span className="pd-local-indicator" />
-          <div><strong>Private workspace</strong><small>Data stays on this device</small></div>
+          <div><strong>Signed-in workspace</strong><small>Data is stored securely</small></div>
         </div>
       </aside>
 
@@ -435,6 +435,17 @@ export default function ProcurementWorkspace() {
               maxLength={120}
             />
             <span className="pd-avatar">{actorName.trim().slice(0, 1).toUpperCase() || "?"}</span>
+            <button
+              className="pd-signout"
+              onClick={() => {
+                window.localStorage.removeItem("access_token");
+                window.localStorage.removeItem("refresh_token");
+                window.localStorage.removeItem("token");
+                window.location.href = "/";
+              }}
+            >
+              Sign out
+            </button>
           </div>
         </header>
 
@@ -445,7 +456,7 @@ export default function ProcurementWorkspace() {
             <>
               <section className="pd-welcome">
                 <div>
-                  <div className="pd-eyebrow"><span /> LOCAL PROCUREMENT WORKSPACE</div>
+                  <div className="pd-eyebrow"><span /> PROCUREMENT WORKSPACE</div>
                   <h1>{actorName ? `Good day, ${actorName.split(" ")[0]}.` : "Good day."}</h1>
                   <p>Track every purchase from request to supplier invoice, in one place.</p>
                 </div>
@@ -462,7 +473,7 @@ export default function ProcurementWorkspace() {
               <section className="pd-section pd-workflow-card">
                 <div className="pd-section-head">
                   <div><span className="pd-eyebrow">HOW IT MOVES</span><h2>One clear purchase workflow</h2></div>
-                  <span className="pd-secure-tag"><span /> LOCAL DATABASE</span>
+                  <span className="pd-secure-tag"><span /> CONNECTED DATABASE</span>
                 </div>
                 <div className="pd-workflow-strip">
                   {[
@@ -761,7 +772,7 @@ function EmployeeDirectory({
     <section className="pd-section">
       <div className="pd-section-head">
         <div><span className="pd-eyebrow">EMPLOYEE REGISTER</span><h2>{employees.length} {employees.length === 1 ? "employee" : "employees"}</h2></div>
-        <span className="pd-secure-tag"><span /> LOCAL DATABASE</span>
+        <span className="pd-secure-tag"><span /> CONNECTED DATABASE</span>
       </div>
       <div className="pd-toolbar">
         <label className="pd-search"><span>⌕</span><input aria-label="Search employees" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search ID, name, department, or contact…" /></label>
@@ -835,7 +846,7 @@ function VendorDirectory({
     <section className="pd-section">
       <div className="pd-section-head">
         <div><span className="pd-eyebrow">VENDOR REGISTER</span><h2>{vendors.length} {vendors.length === 1 ? "vendor" : "vendors"}</h2></div>
-        <span className="pd-secure-tag"><span /> LOCAL DATABASE</span>
+        <span className="pd-secure-tag"><span /> CONNECTED DATABASE</span>
       </div>
       <div className="pd-toolbar">
         <label className="pd-search"><span>⌕</span><input aria-label="Search vendors" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search code, name, contact, or tax ID…" /></label>

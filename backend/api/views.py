@@ -12,7 +12,16 @@ from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import CustomerInterest, Employee, InventoryItem, PurchaseRequest, Vendor, VendorQuote, WorkflowEvent
+from .models import (
+    CustomerInterest,
+    Employee,
+    InventoryItem,
+    PurchaseRequest,
+    UserProfile,
+    Vendor,
+    VendorQuote,
+    WorkflowEvent,
+)
 from .serializers import RegisterSerializer, UserSerializer
 
 
@@ -173,8 +182,7 @@ def serialize_request(purchase_request):
 
 
 class LocalProcurementAPIView(APIView):
-    authentication_classes = []
-    permission_classes = [LocalOriginOnly]
+    permission_classes = [permissions.IsAuthenticated, LocalOriginOnly]
 
 
 class PurchaseRequestListView(LocalProcurementAPIView):
@@ -704,7 +712,14 @@ class CustomerInterestDetailView(LocalProcurementAPIView):
 
 class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAuthenticated]
+
+    def perform_create(self, serializer):
+        profile = getattr(self.request.user, "profile", None)
+        role = profile.role if profile else UserProfile.ROLE_REQUESTER
+        if role not in {UserProfile.ROLE_ADMIN, UserProfile.ROLE_ADMIN_LITE}:
+            raise PermissionDenied("Only Admin or Admin Lite can create accounts.")
+        serializer.save()
 
 class MeView(APIView):
     permission_classes = [permissions.IsAuthenticated]

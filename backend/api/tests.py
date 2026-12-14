@@ -1,16 +1,24 @@
 from io import StringIO
 from tempfile import TemporaryDirectory
 
+from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import override_settings
 from rest_framework.test import APITestCase
 from django.core.files.uploadedfile import SimpleUploadedFile
 
-from .models import PurchaseRequest, VendorQuote, WorkflowEvent
+from .models import PurchaseRequest, UserProfile, VendorQuote, WorkflowEvent
+
+User = get_user_model()
 
 
 class ProcurementWorkflowTests(APITestCase):
     base_url = "/api/procurement"
+
+    def setUp(self):
+        self.user = User.objects.create_user(username="workflow-user", password="StrongTestPassword_2026!")
+        UserProfile.objects.create(user=self.user, role=UserProfile.ROLE_REQUESTER)
+        self.client.force_authenticate(user=self.user)
 
     def create_request(self):
         response = self.client.post(
@@ -328,3 +336,57 @@ class ProcurementWorkflowTests(APITestCase):
         )
         self.assertEqual(VendorQuote.objects.count(), 13)
         self.assertEqual(WorkflowEvent.objects.count(), 16)
+
+
+class AuthenticationAccessTests(APITestCase):
+    def setUp(self):
+        self.requester = User.objects.create_user(
+            username="regular-user", password="StrongTestPassword_2026!"
+        )
+        UserProfile.objects.create(user=self.requester, role=UserProfile.ROLE_REQUESTER)
+        self.admin_password = "StrongTestPassword_2026!"
+        self.admin = User.objects.create_user(
+            username="admin-user", password=self.admin_password
+        )
+        UserProfile.objects.create(user=self.admin, role=UserProfile.ROLE_ADMIN)
+
+    def test_login_returns_access_and_refresh_tokens(self):
+        response = self.client.post(
+            "/api/auth/token/",
+            {"username": self.admin.username, "password": self.admin_password},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("access", response.data)
+        self.assertIn("refresh", response.data)
+        self.assertEqual(response.data["user"]["role"], UserProfile.ROLE_ADMIN)
+
+    def test_login_rejects_invalid_password(self):
+        response = self.client.post(
+            "/api/auth/token/",
+            {"username": self.admin.username, "password": "wrong-password"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 401)
+
+    def test_procurement_requires_authentication(self):
+        response = self.client.get("/api/procurement/requests/")
+        self.assertEqual(response.status_code, 401)
+
+    def test_registration_is_restricted_to_admin_roles(self):
+        payload = {
+            "username": "new-user",
+            "email": "new-user@example.test",
+            "password": "AnotherStrongPassword_2026!",
+        }
+        response = self.client.post("/api/auth/register/", payload, format="json")
+        self.assertEqual(response.status_code, 401)
+
+        self.client.force_authenticate(user=self.requester)
+        response = self.client.post("/api/auth/register/", payload, format="json")
+        self.assertEqual(response.status_code, 403)
+
+        self.client.force_authenticate(user=self.admin)
+        response = self.client.post("/api/auth/register/", payload, format="json")
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["username"], "new-user")

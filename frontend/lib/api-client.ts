@@ -1,7 +1,7 @@
 export const BACKEND_URL = (
   process.env.NEXT_PUBLIC_BACKEND_URL ||
   process.env.NEXT_PUBLIC_API_URL ||
-  "https://forge-backend-1-thl9.onrender.com"
+  "https://forge-2-0-backend.onrender.com"
 ).replace(/\/+$/, "");
 
 const DEFAULT_TIMEOUT_MS = 65_000;
@@ -101,6 +101,7 @@ export async function apiRequest<T = unknown>(
       if (!response.ok) {
         if (response.status === 401 && typeof window !== "undefined") {
           window.localStorage.removeItem("access_token");
+          window.localStorage.removeItem("refresh_token");
           window.localStorage.removeItem("token");
           if (window.location.pathname !== "/") {
             window.location.href = "/";

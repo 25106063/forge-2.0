@@ -1,5 +1,5 @@
-import ProcurementWorkspace from "./procurement-workspace";
+import LoginForm from "../components/login";
 
 export default function Home() {
-  return <ProcurementWorkspace />;
+  return <LoginForm />;
 }

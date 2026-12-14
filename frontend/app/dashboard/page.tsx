@@ -63,6 +63,7 @@ export default function DashboardPage() {
 
   function handleSignOut() {
     window.localStorage.removeItem("access_token");
+    window.localStorage.removeItem("refresh_token");
     window.localStorage.removeItem("token");
     window.location.href = "/";
   }
@@ -172,7 +173,7 @@ export default function DashboardPage() {
             <a href="/dashboard" style={{ padding: "8px 12px", borderRadius: 8, background: "#1e293b", color: "#fff", textDecoration: "none" }}>
               Dashboard & Reports
             </a>
-            <a href="/" style={{ padding: "8px 12px", borderRadius: 8, color: "#cbd5e1", textDecoration: "none" }}>
+            <a href="/workspace" style={{ padding: "8px 12px", borderRadius: 8, color: "#cbd5e1", textDecoration: "none" }}>
               Procurement Workspace
             </a>
           </nav>
@@ -217,10 +218,10 @@ export default function DashboardPage() {
             <button onClick={fetchSummary} style={{ padding: "8px 14px", borderRadius: 8, border: "1px solid #cbd5e1", background: "#fff", fontSize: 13, cursor: "pointer" }}>
               Refresh Dashboard
             </button>
-            <a href="/" style={{ padding: "8px 14px", borderRadius: 8, border: "1px solid #cbd5e1", background: "#fff", fontSize: 13, textDecoration: "none", color: "#0f172a" }}>
+            <a href="/workspace" style={{ padding: "8px 14px", borderRadius: 8, border: "1px solid #cbd5e1", background: "#fff", fontSize: 13, textDecoration: "none", color: "#0f172a" }}>
               Employee Master
             </a>
-            <a href="/" style={{ padding: "8px 14px", borderRadius: 8, background: "#2563eb", color: "#fff", fontSize: 13, fontWeight: 600, textDecoration: "none" }}>
+            <a href="/workspace" style={{ padding: "8px 14px", borderRadius: 8, background: "#2563eb", color: "#fff", fontSize: 13, fontWeight: 600, textDecoration: "none" }}>
               Open Procurement
             </a>
           </div>
