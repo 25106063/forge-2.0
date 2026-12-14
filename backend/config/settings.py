@@ -98,6 +98,7 @@ CORS_ALLOW_HEADERS = [
     "authorization",
     "content-type",
     "origin",
+    "x-admin-setup-token",
     "x-csrftoken",
     "x-requested-with",
 ]

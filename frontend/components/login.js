@@ -96,6 +96,9 @@ export default function LoginForm() {
           </p>
         )}
         <p className="login-help">Need an account? Contact your administrator.</p>
+        <a className="login-setup-link" href="/setup-admin">
+          First-time administrator setup
+        </a>
       </form>
     </main>
   );

@@ -1,5 +1,6 @@
 from io import StringIO
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
@@ -390,3 +391,49 @@ class AuthenticationAccessTests(APITestCase):
         response = self.client.post("/api/auth/register/", payload, format="json")
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.data["username"], "new-user")
+
+
+class AdminBootstrapTests(APITestCase):
+    setup_url = "/api/auth/bootstrap-admin/"
+    setup_token = "test-only-bootstrap-token"
+    payload = {
+        "username": "first-admin",
+        "email": "first-admin@example.test",
+        "password": "StrongBootstrapPassword_2026!",
+    }
+
+    @patch.dict("os.environ", {"INITIAL_ADMIN_SETUP_TOKEN": ""})
+    def test_bootstrap_is_disabled_without_server_secret(self):
+        response = self.client.get(self.setup_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.data["enabled"])
+
+        response = self.client.post(self.setup_url, self.payload, format="json")
+        self.assertEqual(response.status_code, 404)
+
+    @patch.dict("os.environ", {"INITIAL_ADMIN_SETUP_TOKEN": setup_token})
+    def test_bootstrap_requires_secret_and_creates_only_the_first_admin(self):
+        response = self.client.post(self.setup_url, self.payload, format="json")
+        self.assertEqual(response.status_code, 403)
+
+        response = self.client.post(
+            self.setup_url,
+            self.payload,
+            format="json",
+            HTTP_X_ADMIN_SETUP_TOKEN=self.setup_token,
+        )
+        self.assertEqual(response.status_code, 201)
+        user = User.objects.get(username=self.payload["username"])
+        self.assertEqual(user.profile.role, UserProfile.ROLE_ADMIN)
+        self.assertTrue(user.check_password(self.payload["password"]))
+
+        status_response = self.client.get(self.setup_url)
+        self.assertFalse(status_response.data["enabled"])
+
+        response = self.client.post(
+            self.setup_url,
+            {**self.payload, "username": "second-admin"},
+            format="json",
+            HTTP_X_ADMIN_SETUP_TOKEN=self.setup_token,
+        )
+        self.assertEqual(response.status_code, 409)

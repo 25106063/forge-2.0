@@ -1,4 +1,8 @@
+import hmac
+import os
+
 from django.contrib.auth import get_user_model
+from django.db import transaction
 from django.db.models import Count, Sum
 from rest_framework import permissions, status
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -7,7 +11,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView
 
 from .models import Department, PurchaseOrder, PurchaseRequest, UserProfile
-from .serializers import ForgeTokenObtainPairSerializer, UserSerializer
+from .serializers import ForgeTokenObtainPairSerializer, RegisterSerializer, UserSerializer
 
 User = get_user_model()
 
@@ -38,6 +42,54 @@ def require_roles(*allowed_roles):
 
 class ForgeTokenObtainPairView(TokenObtainPairView):
     serializer_class = ForgeTokenObtainPairSerializer
+
+
+class AdminBootstrapView(APIView):
+    authentication_classes = []
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        setup_token = os.environ.get("INITIAL_ADMIN_SETUP_TOKEN", "")
+        has_admin = UserProfile.objects.filter(
+            role__in=(UserProfile.ROLE_ADMIN, UserProfile.ROLE_ADMIN_LITE)
+        ).exists()
+        return Response({"enabled": bool(setup_token) and not has_admin})
+
+    def post(self, request):
+        setup_token = os.environ.get("INITIAL_ADMIN_SETUP_TOKEN", "")
+        if not setup_token:
+            return Response(
+                {"detail": "Initial administrator setup is disabled."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        if UserProfile.objects.filter(
+            role__in=(UserProfile.ROLE_ADMIN, UserProfile.ROLE_ADMIN_LITE)
+        ).exists():
+            return Response(
+                {"detail": "An administrator account already exists."},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        provided_token = request.headers.get("X-Admin-Setup-Token", "")
+        if not provided_token or not hmac.compare_digest(provided_token, setup_token):
+            raise PermissionDenied("Invalid initial setup token.")
+
+        serializer = RegisterSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        with transaction.atomic():
+            if UserProfile.objects.filter(
+                role__in=(UserProfile.ROLE_ADMIN, UserProfile.ROLE_ADMIN_LITE)
+            ).exists():
+                return Response(
+                    {"detail": "An administrator account already exists."},
+                    status=status.HTTP_409_CONFLICT,
+                )
+            user = User.objects.create_user(**serializer.validated_data)
+            UserProfile.objects.create(user=user, role=UserProfile.ROLE_ADMIN)
+
+        return Response(UserSerializer(user).data, status=status.HTTP_201_CREATED)
 
 
 class UserManagementListView(APIView):

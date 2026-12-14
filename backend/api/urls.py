@@ -1,6 +1,7 @@
 from django.urls import path
 from rest_framework_simplejwt.views import TokenRefreshView
 from .rbac_views import (
+    AdminBootstrapView,
     DashboardSummaryView,
     DepartmentListCreateView,
     ForgeTokenObtainPairView,
@@ -28,6 +29,7 @@ from .views import (
 urlpatterns = [
     path("health/", health, name="health"),
     path("auth/register/", RegisterView.as_view(), name="register"),
+    path("auth/bootstrap-admin/", AdminBootstrapView.as_view(), name="bootstrap-admin"),
     path("auth/token/", ForgeTokenObtainPairView.as_view(), name="token_obtain_pair"),
     path("auth/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     path("auth/me/", MeView.as_view(), name="me"),
